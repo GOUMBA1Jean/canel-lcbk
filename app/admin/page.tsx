@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
+import OngletResponsables from "./OngletResponsables";
 const ADMIN_EMAIL = "canellcbk@gmail.com"; // ← mettez votre email admin ici
 
 type Ancien = { id: string; prenom: string; nom: string; promotion: string; filiere: string; secteur: string; ville: string; statut: string; photo_url: string | null; };
@@ -18,7 +19,7 @@ export default function Admin() {
   const [voirMdp, setVoirMdp] = useState(false);
   const [erreur, setErreur] = useState("");
   const [chargementAuth, setChargementAuth] = useState(true);
-  const [onglet, setOnglet] = useState<"annuaire" | "actualites" | "offres" | "orientation" | "bureau" | "conseillers">("annuaire");
+  const [onglet, setOnglet] = useState<"annuaire" | "actualites" | "offres" | "orientation" | "bureau" | "conseillers" | "responsables">("annuaire");
   const [anciens, setAnciens] = useState<Ancien[]>([]);
   const [actus, setActus] = useState<Actu[]>([]);
   const [offres, setOffres] = useState<Offre[]>([]);
@@ -37,15 +38,18 @@ export default function Admin() {
   const [envoisConseiller, setEnvoisConseiller] = useState<"idle" | "chargement" | "succes" | "erreur">("idle");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setConnecte(true);
-      setChargementAuth(false);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setConnecte(!!session);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  const estAdmin = (session: { user?: { email?: string } } | null) =>
+    session?.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    setConnecte(estAdmin(session));
+    setChargementAuth(false);
+  });
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    setConnecte(estAdmin(session));
+  });
+  return () => subscription.unsubscribe();
+}, []);
 
   useEffect(() => { if (connecte) chargerTout(); }, [connecte]);
 
@@ -254,9 +258,9 @@ async function connecter(e: React.FormEvent) {
 
       <div className="max-w-[1120px] mx-auto px-5 md:px-8 py-8">
         <div className="flex gap-2 mb-8 border-b border-[#D5C9B8] pb-4 flex-wrap">
-          {(["annuaire", "actualites", "offres", "orientation", "bureau", "conseillers"] as const).map((o) => (
+          {(["annuaire", "actualites", "offres", "orientation", "bureau", "conseillers", "responsables"] as const).map((o) => (
             <button key={o} onClick={() => setOnglet(o)} className={"px-4 py-2 rounded-sm text-sm font-medium transition min-h-[44px] " + (onglet === o ? "bg-[#1E5A8E] text-white" : "bg-[#F0EAE0] text-[#6B6B6B]")}>
-              {o === "annuaire" ? "Annuaire" : o === "actualites" ? "Actualités" : o === "offres" ? "Offres" : o === "orientation" ? "Orientation" : o === "bureau" ? "Bureau" : "Conseillers"}
+              {o === "annuaire" ? "Annuaire" : o === "actualites" ? "Actualités" : o === "offres" ? "Offres" : o === "orientation" ? "Orientation" : o === "bureau" ? "Bureau" : o === "conseillers" ? "Conseillers" : "Direction"}
             </button>
           ))}
           <button onClick={chargerTout} className="ml-auto px-4 py-2 text-sm text-[#6B6B6B] border border-[#D5C9B8] rounded-sm min-h-[44px]">↻ Actualiser</button>
@@ -431,6 +435,7 @@ async function connecter(e: React.FormEvent) {
                 </div>
               </div>
             )}
+            {onglet === "responsables" && <OngletResponsables />}
           </>
         )}
       </div>
