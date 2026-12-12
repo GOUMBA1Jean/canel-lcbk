@@ -17,6 +17,7 @@ const links = [
   { href: "/annuaire", label: "Annuaire" },
   { href: "/actualites", label: "Actualités" },
   { href: "/bureau", label: "Bureau" },
+  { href: "/direction", label: "Direction" },
   { href: "/a-propos", label: "À propos" },
   { href: "/contact", label: "Contact" },
 ];
