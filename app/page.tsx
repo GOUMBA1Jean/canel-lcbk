@@ -54,7 +54,10 @@ function FondPhotos() {
         />
       ))}
       {/* Voile bleu : garde le texte lisible. Baissez 80 vers 70 pour voir mieux les photos */}
-      <div className="absolute inset-0 bg-[#1E5A8E]/80" />
+      {/* Téléphone : voile léger et uniforme */}
+<div className="absolute inset-0 bg-[#1E5A8E]/50 md:hidden" />
+{/* Ordinateur : foncé à gauche (texte), presque transparent à droite (photos bien visibles) */}
+<div className="absolute inset-0 hidden md:block bg-gradient-to-r from-[#1E5A8E]/85 via-[#1E5A8E]/40 to-transparent" />
     </div>
   );
 }
@@ -142,7 +145,7 @@ export default function Home() {
       {/* HERO avec photos de l'établissement en arrière-plan */}
       <section className="relative overflow-hidden bg-[#1E5A8E] text-white py-16 md:py-24">
         <FondPhotos />
-        <div className="relative max-w-[1120px] mx-auto px-5 md:px-8">
+        <div className="relative max-w-[1120px] mx-auto px-5 md:px-8 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">
           <div className="font-mono text-[11px] md:text-[13px] tracking-wide uppercase text-[#A8CBE8] mb-4">
             CANEL-LCBK · Lycée Collège la Bénédiction de Kyabé · Depuis 2009
           </div>
