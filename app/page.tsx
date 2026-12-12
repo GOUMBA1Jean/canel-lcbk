@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { supabase } from "./lib/supabase";
+
+const photos = [
+  "/etablissement/photo1.jpg",
+  "/etablissement/photo2.jpg",
+  "/etablissement/photo3.jpg",
+];
 
 const piliers = [
   { num: "01", titre: "Annuaire", texte: "Retrouvez un ancien par promotion, filière ou secteur d'activité." },
@@ -16,10 +23,74 @@ const promotions = ["2009–2010","2010–2011","2011–2012","2012–2013","201
 const presentiel = [
   { num: "01", titre: "Formations et conférences", texte: "Les membres de CANEL-LCBK organisent des sessions de partage de connaissances au sein de l'établissement." },
   { num: "02", titre: "Rencontres avec l'administration", texte: "Des réunions régulières avec la direction pour faire avancer les projets d'amélioration de l'établissement." },
-  { num: "03", titre: "Brassage entre générations", texte: "Anciens et nouveaux élèves se retrouvent au siège siège, dans le prolongement des échanges de l'association." },
+  { num: "03", titre: "Brassage entre générations", texte: "Anciens et nouveaux élèves se retrouvent au siège, dans le prolongement des échanges de l'association." },
 ];
 
 type Offre = { id: string; titre: string; type: string; lieu: string; auteur: string; };
+type Stats = { anciens: number; promotions: number; offres: number };
+
+/* Photos de l'établissement en arrière-plan du bandeau d'accueil */
+function FondPhotos() {
+  const [actif, setActif] = useState(0);
+
+  useEffect(() => {
+    // Respecte les personnes qui ont désactivé les animations sur leur appareil
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setActif((i) => (i + 1) % photos.length), 6000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="absolute inset-0" aria-hidden="true">
+      {photos.map((src, i) => (
+        <Image
+          key={src}
+          src={src}
+          alt=""
+          fill
+          sizes="100vw"
+          priority={i === 0}
+          className={"object-cover transition-opacity duration-1000 " + (i === actif ? "opacity-100" : "opacity-0")}
+        />
+      ))}
+      {/* Voile bleu : garde le texte lisible. Baissez 80 vers 70 pour voir mieux les photos */}
+      <div className="absolute inset-0 bg-[#1E5A8E]/80" />
+    </div>
+  );
+}
+
+/* Chiffres réels : seuls les éléments validés sont comptés */
+function BandeauChiffres() {
+  const [stats, setStats] = useState<Stats | null>(null);
+
+  useEffect(() => {
+    supabase.rpc("stats_accueil").then(({ data }) => {
+      if (data) setStats(data as Stats);
+    });
+  }, []);
+
+  const valeur = (n?: number) => (n === undefined ? "—" : String(n));
+
+  const items: [string, string][] = [
+    ["2009", "Première rentrée scolaire"],
+    [valeur(stats?.anciens), "Anciens inscrits"],
+    [valeur(stats?.promotions), "Promotions représentées"],
+    [valeur(stats?.offres), "Offres partagées"],
+  ];
+
+  return (
+    <div className="bg-[#F0EAE0] border-b border-[#D5C9B8] py-7">
+      <div className="max-w-[1120px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 px-5 md:px-8">
+        {items.map(([num, label]) => (
+          <div key={label}>
+            <div className="font-serif text-3xl text-[#1E5A8E]">{num}</div>
+            <div className="text-[13px] text-[#6B6B6B] mt-1">{label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function SectionOffres() {
   const [offres, setOffres] = useState<Offre[]>([]);
@@ -68,17 +139,21 @@ function SectionOffres() {
 export default function Home() {
   return (
     <>
-      {/* HERO */}
-      <section className="bg-[#1E5A8E] text-white py-16 md:py-24">
-        <div className="max-w-[1120px] mx-auto px-5 md:px-8">
+      {/* HERO avec photos de l'établissement en arrière-plan */}
+      <section className="relative overflow-hidden bg-[#1E5A8E] text-white py-16 md:py-24">
+        <FondPhotos />
+        <div className="relative max-w-[1120px] mx-auto px-5 md:px-8">
           <div className="font-mono text-[11px] md:text-[13px] tracking-wide uppercase text-[#A8CBE8] mb-4">
             CANEL-LCBK · Lycée Collège la Bénédiction de Kyabé · Depuis 2009
           </div>
           <h1 className="font-serif text-[38px] md:text-6xl leading-tight max-w-[680px] mb-5">
             Une chaîne qui <em className="text-[#B5966E] not-italic italic">continue</em>.
           </h1>
-          <p className="text-[15px] md:text-lg leading-relaxed max-w-[520px] text-[#D0E4F2] mb-8">
+          <p className="text-[15px] md:text-lg leading-relaxed max-w-[520px] text-[#D0E4F2] mb-4">
             Chaque promotion est un maillon. CANEL-LCBK relie les anciens élèves d&apos;hier à ceux d&apos;aujourd&apos;hui : pour le partage intellectuel, le brassage et la connaissance entre tous les ressortissants de notre établissement.
+          </p>
+          <p className="text-[14px] md:text-[15px] leading-relaxed max-w-[520px] text-white/90 border-l-2 border-[#B5966E] pl-4 mb-8">
+            <strong className="font-semibold">CANEL-LCBK</strong>, c&apos;est le Cercle des Anciens et Nouveaux Élèves du Lycée Collège la Bénédiction de Kyabé : une association.
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
             <a href="/annuaire" className="bg-[#B5966E] text-white font-semibold text-[15px] px-6 py-3.5 rounded-sm text-center hover:bg-[#8B7355] transition">
@@ -91,22 +166,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* STATS */}
-      <div className="bg-[#F0EAE0] border-b border-[#D5C9B8] py-7">
-        <div className="max-w-[1120px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 px-5 md:px-8">
-          {[
-            ["2009", "Première rentrée scolaire"],
-            ["—", "Anciens inscrits"],
-            ["—", "Promotions représentées"],
-            ["—", "Offres partagées"],
-          ].map(([num, label]) => (
-            <div key={label}>
-              <div className="font-serif text-3xl text-[#1E5A8E]">{num}</div>
-              <div className="text-[13px] text-[#6B6B6B] mt-1">{label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* CHIFFRES */}
+      <BandeauChiffres />
 
       {/* PILIERS */}
       <section className="py-20 bg-[#FAFAF8]" id="piliers">
